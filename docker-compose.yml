@@ -1,4 +1,3 @@
-
 services:
   mysql:
     image: mysql:8.0
@@ -18,6 +17,9 @@ services:
 
   backend:
     image: eyakhhh/springboot-angular-app:1.0
+    build:
+      context: ./spring-boot-server
+      dockerfile: Dockerfile
     container_name: springboot-backend
     ports:
       - "8080:8080"
@@ -31,6 +33,9 @@ services:
 
   frontend:
     image: eyakhhh/angular-frontend:1.0
+    build:
+      context: ./angular-15-client
+      dockerfile: Dockerfile
     container_name: angular-frontend
     ports:
       - "4200:80"

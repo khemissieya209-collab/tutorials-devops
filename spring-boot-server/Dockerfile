@@ -1,8 +1,14 @@
-FROM eclipse-temurin:8-jdk-alpine
-
+# Stage 1: Build application with Maven
+FROM maven:3.9-eclipse-temurin-8 AS build
 WORKDIR /app
+COPY pom.xml .
+COPY src ./src
+RUN mvn clean package -DskipTests
 
-COPY target/spring-boot-data-jpa-0.0.1-SNAPSHOT.jar app.jar
+# Stage 2: Runtime image
+FROM eclipse-temurin:8-jdk-alpine
+WORKDIR /app
+COPY --from=build /app/target/spring-boot-data-jpa-0.0.1-SNAPSHOT.jar app.jar
 
 EXPOSE 8080
 

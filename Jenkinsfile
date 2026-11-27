@@ -5,40 +5,39 @@ pipeline {
         skipDefaultCheckout()
     }
 
+    environment {
+        BACKEND_IMAGE = 'eyakhhh/springboot-angular-app:1.0'
+        FRONTEND_IMAGE = 'eyakhhh/angular-frontend:1.0'
+    }
+
     stages {
-        stage('Checkout') {
+        stage('Checkout SCM') {
             steps {
                 checkout scm
             }
         }
 
-        stage('Build Maven') {
-            steps {
-                sh 'docker run --rm --volumes-from jenkins -v maven_repo:/root/.m2 -w "$WORKSPACE/spring-boot-server" maven:3.9-eclipse-temurin-8 mvn -B clean package -DskipTests'
-            }
-        }
-
         stage('Build Images') {
             steps {
-                sh 'docker build -t eyakhhh/springboot-angular-app:1.0 spring-boot-server'
-                sh 'docker build -t eyakhhh/angular-frontend:1.0 angular-15-client'
+                sh "docker build -t ${BACKEND_IMAGE} spring-boot-server"
+                sh "docker build -t ${FRONTEND_IMAGE} angular-15-client"
             }
         }
 
-        stage('Push Docker Hub') {
+        stage('Docker Hub Push') {
             steps {
                 withCredentials([usernamePassword(credentialsId: 'dockerhub-credentials', usernameVariable: 'DOCKER_USER', passwordVariable: 'DOCKER_TOKEN')]) {
                     sh 'echo "$DOCKER_TOKEN" | docker login -u "$DOCKER_USER" --password-stdin'
-                    sh 'docker push eyakhhh/springboot-angular-app:1.0'
-                    sh 'docker push eyakhhh/angular-frontend:1.0'
+                    sh "docker push ${BACKEND_IMAGE}"
+                    sh "docker push ${FRONTEND_IMAGE}"
                 }
             }
         }
 
-        stage('Deploy') {
+        stage('Docker Compose Up') {
             steps {
                 withCredentials([string(credentialsId: 'mysql-password', variable: 'MYSQL_ROOT_PASSWORD')]) {
-                    sh 'docker compose -p spring-boot-angular-15-mysql-example up -d --wait'
+                    sh 'MYSQL_ROOT_PASSWORD="${MYSQL_ROOT_PASSWORD}" docker compose -p spring-boot-angular-15-mysql-example up -d --wait'
                     sh 'docker compose -p spring-boot-angular-15-mysql-example ps'
                 }
             }
@@ -47,7 +46,7 @@ pipeline {
 
     post {
         always {
-            sh 'docker logout'
+            sh 'docker logout || true'
         }
     }
 }
